@@ -1246,6 +1246,13 @@ async function handleGenerateReport(id: string, req: NextRequest) {
 
   if (!property) return NextResponse.json({ status: false, message: 'Property not found' }, { status: 404 });
 
+  if (!property.isValidated) {
+    return NextResponse.json(
+      { status: false, message: 'Report is locked until validated by the assigned Validator in the mobile app.' },
+      { status: 403 }
+    );
+  }
+
   const proto = req.headers.get('x-forwarded-proto') || 'http';
   const host = req.headers.get('host') || 'localhost:4000';
   const assetBase = `${proto}://${host}`;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcrypt';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
 import Inspector from '@/lib/models/Inspector';
@@ -43,12 +44,16 @@ export async function POST(req: NextRequest) {
       engineerName,
       engineerEmail,
       engineerPhone,
+      engineerCity,
       engineerId,
       remark,
       postponeReason,
       cancelReason,
       validatorRemarks,
       validatorName,
+      validatorEmail,
+      validatorNumber,
+      validatorCity,
       validatedAt,
       reportUrl,
       sentAt,
@@ -71,7 +76,8 @@ export async function POST(req: NextRequest) {
     if (contactPhone) {
       const cleanDigits = String(contactPhone).replace(/\D/g, '').slice(-10);
       if (cleanDigits.length >= 10) {
-        queryConditions.push({ ownerPhone: { $regex: cleanDigits + '$' } });
+        const spacedPattern = cleanDigits.split('').join('\\D*') + '$';
+        queryConditions.push({ ownerPhone: { $regex: spacedPattern } });
       }
     }
     if (contactEmail) {
@@ -127,6 +133,7 @@ export async function POST(req: NextRequest) {
         property.inspectionDate = parsedDate;
         property.inspectionTime = timeStr;
         property.bookingStatus = 'Booked';
+        property.set('inspectorId', null);
         if (leadId) property.leadId = leadId;
         if (bookingId) property.bookingId = bookingId;
         await property.save();
@@ -152,17 +159,41 @@ export async function POST(req: NextRequest) {
 
     // 2. EVENT: ENGINEER_ASSIGNED
     if (event === 'ENGINEER_ASSIGNED') {
-      // Find matching inspector in MongoDB
+      // Find matching inspector in MongoDB (check both name & userName)
       if (engineerEmail || engineerPhone || engineerName) {
         const inspectorQuery: any[] = [];
-        if (engineerEmail) inspectorQuery.push({ email: { $regex: new RegExp(`^${engineerEmail.trim()}$`, 'i') } });
+        if (engineerEmail) inspectorQuery.push({ email: { $regex: new RegExp(`^${engineerEmail.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } });
         if (engineerPhone) {
           const cleanPhone = String(engineerPhone).replace(/\D/g, '').slice(-10);
           if (cleanPhone.length >= 10) inspectorQuery.push({ phone: { $regex: cleanPhone + '$' } });
         }
-        if (engineerName) inspectorQuery.push({ name: { $regex: new RegExp(engineerName.trim(), 'i') } });
+        if (engineerName) {
+          const escapedName = engineerName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          inspectorQuery.push({ name: { $regex: new RegExp(`^${escapedName}$`, 'i') } });
+          inspectorQuery.push({ userName: { $regex: new RegExp(`^${escapedName}$`, 'i') } });
+          inspectorQuery.push({ name: { $regex: new RegExp(escapedName, 'i') } });
+          inspectorQuery.push({ userName: { $regex: new RegExp(escapedName, 'i') } });
+        }
 
-        const matchedInspector = await Inspector.findOne({ $or: inspectorQuery });
+        let matchedInspector = await Inspector.findOne({ $or: inspectorQuery });
+        if (!matchedInspector && (engineerName || engineerEmail)) {
+          const safeName = (engineerName || engineerEmail || 'Inspector').trim();
+          const fallbackEmail = engineerEmail && engineerEmail.trim()
+            ? engineerEmail.trim().toLowerCase()
+            : `${safeName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@propcheck.in`;
+          const hashedPassword = await bcrypt.hash('PropCheck@123', 10);
+          matchedInspector = await Inspector.create({
+            name: safeName,
+            userName: safeName,
+            email: fallbackEmail,
+            phone: engineerPhone ? String(engineerPhone).trim() : '0000000000',
+            password: hashedPassword,
+            city: engineerCity || chosenCity || 'Hyderabad',
+            status: 'Enable',
+            role: 'Inspector',
+          });
+          console.log(`[Admin Portal] Auto-created missing Inspector '${safeName}' (${matchedInspector._id})`);
+        }
         if (matchedInspector) {
           property.inspectorId = matchedInspector._id;
         }
@@ -176,6 +207,57 @@ export async function POST(req: NextRequest) {
         message: 'Engineer assignment synced to Admin Portal',
         propertyId: property._id,
         bookingStatus: property.bookingStatus,
+      });
+    }
+
+    // 2B. EVENT: VALIDATOR_ASSIGNED (City Lead allots a City Lead or another Engineer as Validator)
+    if (event === 'VALIDATOR_ASSIGNED') {
+      if (!property) {
+        return NextResponse.json({ status: false, message: 'Property not found for validator assignment' }, { status: 404 });
+      }
+      const valName = (validatorName || validatorEmail || 'Validator').trim();
+      const valEmail = validatorEmail && String(validatorEmail).trim()
+        ? String(validatorEmail).trim().toLowerCase()
+        : `${valName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@propcheck.in`;
+
+      const vQuery: any[] = [];
+      if (validatorEmail) vQuery.push({ email: { $regex: new RegExp(`^${String(validatorEmail).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } });
+      if (validatorName) {
+        const esc = String(validatorName).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        vQuery.push({ name: { $regex: new RegExp(esc, 'i') } });
+        vQuery.push({ userName: { $regex: new RegExp(esc, 'i') } });
+      }
+
+      let matchedValidator = vQuery.length ? await Inspector.findOne({ $or: vQuery }) : null;
+      if (!matchedValidator) {
+        const hashedPassword = await bcrypt.hash('PropCheck@123', 10);
+        matchedValidator = await Inspector.create({
+          name: valName,
+          userName: valName,
+          email: valEmail,
+          phone: '0000000000',
+          password: hashedPassword,
+          city: validatorCity || chosenCity || 'Hyderabad',
+          status: 'Enable',
+          role: 'Inspector',
+        });
+      }
+
+      if (property.inspectorId && String(property.inspectorId) === String(matchedValidator._id)) {
+        return NextResponse.json(
+          { status: false, message: 'The engineer who performed the inspection cannot be appointed as Validator for the same inspection.' },
+          { status: 400 }
+        );
+      }
+
+      property.validatorId = matchedValidator._id;
+      await property.save();
+      console.log(`[Admin Portal] Assigned validator '${valName}' to Property #${property._id}`);
+      return NextResponse.json({
+        status: true,
+        message: 'Validator assignment synced to Admin Portal',
+        propertyId: property._id,
+        validatorId: matchedValidator._id,
       });
     }
 

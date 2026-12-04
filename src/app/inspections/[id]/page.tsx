@@ -381,10 +381,10 @@ export default function InspectionDetailPage() {
       if (res.ok && data.status) {
         const html = data.data?.reportHtml;
         if (html) {
-          // Write the HTML directly into the popup tab — no S3 needed
-          reportWindow.document.open();
-          reportWindow.document.write(html);
-          reportWindow.document.close();
+          // Load HTML via Blob URL so Chrome Print / Save as PDF renders content (about:blank document.write prints blank)
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const blobUrl = URL.createObjectURL(blob);
+          reportWindow.location.href = blobUrl;
           setReportMsg({ text: 'Report opened.', type: 'success' });
         } else {
           reportWindow.close();

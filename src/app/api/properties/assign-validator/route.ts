@@ -19,6 +19,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const existing: any = await Property.findById(propertyId).select('inspectorId').lean();
+    if (!existing) {
+      return NextResponse.json({ status: false, message: 'Property not found' }, { status: 404 });
+    }
+    if (existing.inspectorId && String(existing.inspectorId) === String(validatorId)) {
+      return NextResponse.json(
+        { status: false, message: 'The engineer who performed the inspection cannot be appointed as Validator for the same inspection.' },
+        { status: 400 }
+      );
+    }
+
     const property = await Property.findByIdAndUpdate(
       propertyId,
       { validatorId },
