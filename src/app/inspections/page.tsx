@@ -885,6 +885,7 @@ export default function InspectionsPage() {
                 <option value="Inspection Complete">Inspection Complete</option>
                 <option value="Complete">Complete</option>
                 <option value="Recheck">Recheck</option>
+                <option value="On Hold">On Hold</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
               <input

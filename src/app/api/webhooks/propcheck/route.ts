@@ -261,15 +261,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. EVENT: POSTPONED
+    // 3. EVENT: POSTPONED -> On Hold
     if (event === 'POSTPONED') {
-      property.bookingStatus = 'Postponed';
-      property.validatorRemarks = postponeReason || remark || 'Postponed by customer/operations';
+      property.bookingStatus = 'On Hold';
+      property.validatorRemarks = postponeReason || remark || 'Put on hold by customer/operations';
       await property.save();
-      console.log(`[Admin Portal] Property #${property._id} marked as Postponed`);
+      console.log(`[Admin Portal] Property #${property._id} marked as On Hold`);
       return NextResponse.json({
         status: true,
-        message: 'Postpone status synced to Admin Portal',
+        message: 'On Hold status synced to Admin Portal',
         propertyId: property._id,
         bookingStatus: property.bookingStatus,
       });

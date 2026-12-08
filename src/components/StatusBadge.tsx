@@ -25,6 +25,11 @@ function getStatusColors(status: string): BadgeColors {
     return { color: '#fff', backgroundColor: '#f88f05' };
   }
 
+  // On Hold
+  if (normalized === 'on hold') {
+    return { color: '#fff', backgroundColor: '#f59e0b' };
+  }
+
   // Cancelled
   if (normalized === 'cancelled') {
     return { color: '#fff', backgroundColor: '#e91e63' };
