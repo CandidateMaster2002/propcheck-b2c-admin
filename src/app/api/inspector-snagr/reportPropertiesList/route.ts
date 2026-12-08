@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
+import Inspector from '@/lib/models/Inspector';
 import { getInspectorFromRequest } from '@/lib/inspectorAuth';
 
 export async function GET(req: NextRequest) {
@@ -17,7 +18,10 @@ export async function GET(req: NextRequest) {
 
     const query: any = {
       status: { $ne: 'Delete' },
-      bookingStatus: 'Completed',
+      $or: [
+        { bookingStatus: { $in: ['Completed', 'Inspection Complete', 'Complete', 'Validated'] } },
+        { isInspected: true },
+      ],
     };
 
     if (role === 'Validator') {
@@ -26,17 +30,29 @@ export async function GET(req: NextRequest) {
       query.inspectorId = inspectorOid;
     }
 
-    const properties = await Property.find(query)
+    const properties: any[] = await Property.find(query)
       .select('-inspectionData')
       .sort({ _id: -1 })
       .limit(50)
       .lean();
 
+    const inspectorIds = properties.map((p) => p.inspectorId).filter(Boolean);
+    const inspectors: any[] = inspectorIds.length
+      ? await Inspector.find({ _id: { $in: inspectorIds } }).select('name userName email phone').lean()
+      : [];
+    const inspMap: Record<string, any> = {};
+    inspectors.forEach((ins) => { inspMap[String(ins._id)] = ins; });
+
+    const enriched = properties.map((p) => ({
+      ...p,
+      inspectorData: p.inspectorId ? (inspMap[String(p.inspectorId)] || { _id: p.inspectorId }) : null,
+    }));
+
     return NextResponse.json({
       statusCode: 200,
       status: true,
       message: 'Completed properties fetched',
-      data: properties,
+      data: enriched,
     });
   } catch (error: any) {
     console.error('[reportPropertiesList]', error);
