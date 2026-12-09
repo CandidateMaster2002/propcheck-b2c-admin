@@ -45,6 +45,8 @@ export async function GET(req: NextRequest) {
 
     const enriched = properties.map((p) => ({
       ...p,
+      propertyId: p.propertyId || String(p._id),
+      inspectionId: p.inspectionId || String(p._id),
       inspectorData: p.inspectorId ? (inspMap[String(p.inspectorId)] || { _id: p.inspectorId }) : null,
     }));
 
