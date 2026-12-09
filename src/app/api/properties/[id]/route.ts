@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
+import '@/lib/models/Inspector';
 import { getUserFromToken } from '@/lib/auth';
 import { notifyPropCheckWebhook } from '@/lib/propcheckWebhook';
 
