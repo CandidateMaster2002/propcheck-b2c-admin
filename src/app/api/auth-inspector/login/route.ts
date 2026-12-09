@@ -51,7 +51,12 @@ export async function POST(req: NextRequest) {
     const rawRole = Array.isArray(inspector.role)
       ? inspector.role[0]
       : (inspector.role || 'External Inspector');
-    const normalizedRole = rawRole === 'Inspector' ? 'External Inspector' : rawRole;
+    const normalizedRole =
+      rawRole === 'Inspector'
+        ? 'External Inspector'
+        : rawRole === 'Validator'
+        ? 'External Validator'
+        : rawRole;
 
     const token = await generateToken({
       id: String(inspector._id),
