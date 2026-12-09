@@ -181,12 +181,15 @@ export async function POST(req: NextRequest) {
           const fallbackEmail = engineerEmail && engineerEmail.trim()
             ? engineerEmail.trim().toLowerCase()
             : `${safeName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@propcheck.in`;
-          const hashedPassword = await bcrypt.hash('PropCheck@123', 10);
+          const hashedPassword = await bcrypt.hash('123456', 10);
+          const fallbackPhone = engineerPhone && !String(engineerPhone).trim().startsWith('0')
+            ? String(engineerPhone).trim()
+            : `9${String(Date.now()).slice(-9)}`;
           matchedInspector = await Inspector.create({
             name: safeName,
             userName: safeName,
             email: fallbackEmail,
-            phone: engineerPhone ? String(engineerPhone).trim() : '0000000000',
+            phone: fallbackPhone,
             password: hashedPassword,
             city: engineerCity || chosenCity || 'Hyderabad',
             status: 'Enable',
@@ -230,12 +233,13 @@ export async function POST(req: NextRequest) {
 
       let matchedValidator = vQuery.length ? await Inspector.findOne({ $or: vQuery }) : null;
       if (!matchedValidator) {
-        const hashedPassword = await bcrypt.hash('PropCheck@123', 10);
+        const hashedPassword = await bcrypt.hash('123456', 10);
+        const fallbackPhone = `9${String(Date.now()).slice(-9)}`;
         matchedValidator = await Inspector.create({
           name: valName,
           userName: valName,
           email: valEmail,
-          phone: '0000000000',
+          phone: fallbackPhone,
           password: hashedPassword,
           city: validatorCity || chosenCity || 'Hyderabad',
           status: 'Enable',
