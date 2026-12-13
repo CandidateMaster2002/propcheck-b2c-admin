@@ -799,11 +799,16 @@ function buildReport(property: any, waterQuality: any, assetBase: string): strin
     .print-page-header{display:none;}
     @media print{
       @page{margin:0;size:A4 portrait;}
-      body{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding-top:0;}
+      *,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;}
+      html,body{background:#ffffff!important;width:100%!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important;}
+      .report-wrap{max-width:100%!important;width:100%!important;margin:0!important;box-shadow:none!important;overflow:visible!important;}
+      .table-responsive{overflow:visible!important;display:block!important;}
       .print-bar{display:none!important;}
       .print-page-header{display:none!important;}
       .page-header{display:block!important;}
-      .landing-page{height:297mm!important;min-height:0!important;overflow:hidden;}
+      .landing-page{height:auto!important;min-height:260mm!important;overflow:visible!important;break-after:page;page-break-after:always;}
+      .final-footer-page{min-height:250mm!important;height:auto!important;}
+      .page-break-after{height:0!important;margin:0!important;padding:0!important;border:0!important;break-after:page;page-break-after:always;}
     }
   </style>
 </head>
@@ -1025,11 +1030,11 @@ function buildReport(property: any, waterQuality: any, assetBase: string): strin
 
 <!-- PAGE 5: SPACE-WISE BREAKDOWN TABLE -->
 ${spaces.length > 0 ? `
-<section class="page_5" style="page-break-inside:avoid;">
+<section class="page_5">
   ${pageHeader(unitNo, projectName, logoUrl)}
   <div class="container-main">
     <div class="summary-block"><h3 class="summary-heading">Space-wise Health Rating</h3></div>
-    <div class="table-responsive prop-check-tbl-border" style="page-break-inside:avoid;">
+    <div class="table-responsive prop-check-tbl-border">
       <table width="100%">
         <thead>
           <tr class="base-blue" bgcolor="#0655a2">
