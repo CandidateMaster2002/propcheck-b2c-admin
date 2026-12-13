@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
+import '@/lib/models/Inspector';
 
 const SYNC_SECRET = process.env.PROPCHECK_SYNC_SECRET || 'propcheck_internal_sync_2026';
 
