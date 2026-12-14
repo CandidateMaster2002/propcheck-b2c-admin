@@ -1167,41 +1167,52 @@ ${spaces.map((s: any, i: number) => `
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
 $(document).ready(function(){
-  // Space Wise Health Chart
+  // Print-safe HTML/CSS Space Wise Health Chart
   var spacesArr = ($("#getspacesArr").text()||"").split(",").filter(Boolean);
   var healthArr = ($("#spaceshealthArr").text()||"").split(",").filter(Boolean);
   if(spacesArr.length>0 && document.querySelector("#chart-1")){
-    var c1=new ApexCharts(document.querySelector("#chart-1"),{
-      series:[{data:healthArr,color:"#1f497d"}],
-      chart:{type:'bar',height:Math.max(200,spacesArr.length*60),toolbar:{show:false}},
-      plotOptions:{bar:{barHeight:'75%',horizontal:true,dataLabels:{position:'center'}}},
-      dataLabels:{enabled:true,style:{fontSize:'16px',colors:['#fff']}},
-      stroke:{show:true,width:1,colors:['#fff']},
-      xaxis:{categories:spacesArr},
-      yaxis:{min:0,max:10,tickAmount:1,labels:{style:{fontSize:'16px'}}}
-    });
-    c1.render();
+    var h1 = '<div style="padding:10px 0;">';
+    for(var i=0;i<spacesArr.length;i++){
+      var val = Math.max(0, Math.min(10, Number(healthArr[i]) || 0));
+      var pct = (val / 10) * 100;
+      h1 += '<div style="display:flex;align-items:center;margin-bottom:10px;gap:10px;">' +
+        '<div style="width:160px;text-align:right;font-size:13px;font-weight:700;color:#333;flex-shrink:0;">' + spacesArr[i] + '</div>' +
+        '<div style="flex:1;background:#eef3f8;height:28px;border-radius:3px;overflow:hidden;position:relative;">' +
+          '<div style="width:' + pct + '%;background:#1f497d;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:28px;">' + val + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    h1 += '<div style="display:flex;justify-content:space-between;margin-left:170px;font-size:12px;color:#666;border-top:1px solid #ccc;padding-top:4px;"><span>0</span><span>5</span><span>10</span></div></div>';
+    document.querySelector("#chart-1").innerHTML = h1;
   }
-  // Overall Summary Chart
+
+  // Print-safe HTML/CSS Overall Summary Stacked Chart
   if(document.querySelector("#chart-overall")){
-    var mS=$("#majorSatisfactoryPercentage").text(),nS=$("#minorSatisfactoryPercentage").text(),cS=$("#cosmeticSatisfactoryPercentage").text();
-    var mU=$("#majorUnSatisfactoryPercentage").text(),nU=$("#minorUnSatisfactoryPercentage").text(),cU=$("#cosmeticUnSatisfactoryPercentage").text();
-    var co=new ApexCharts(document.querySelector("#chart-overall"),{
-      series:[{name:'Satisfactory',data:[mS,nS,cS],color:"#203864"},{name:'Unsatisfactory',data:[mU,nU,cU],color:"#ffc000"}],
-      chart:{toolbar:{show:false},type:'bar',height:500,stacked:true,stackType:'100%'},
-      plotOptions:{bar:{barHeight:'40%',horizontal:true,dataLabels:{style:{fontSize:'22px'}},distributed:false}},
-      stroke:{width:1,colors:['#fff']},
-      xaxis:{categories:['Major','Minor','Cosmetic'],labels:{formatter:function(v){return v+"%"}}},
-      yaxis:{min:0,max:100,tickAmount:1,labels:{style:{fontSize:'15px'}}},
-      dataLabels:{formatter:function(v){return Math.round(v)+'%'}},
-      fill:{opacity:1},legend:{show:false}
+    var rows = [
+      { label: 'Major', sat: Number($("#majorSatisfactoryPercentage").text())||0, unsat: Number($("#majorUnSatisfactoryPercentage").text())||0 },
+      { label: 'Minor', sat: Number($("#minorSatisfactoryPercentage").text())||0, unsat: Number($("#minorUnSatisfactoryPercentage").text())||0 },
+      { label: 'Cosmetic', sat: Number($("#cosmeticSatisfactoryPercentage").text())||0, unsat: Number($("#cosmeticUnSatisfactoryPercentage").text())||0 }
+    ];
+    var ho = '<div style="padding:16px 0;">';
+    rows.forEach(function(r){
+      var tot = r.sat + r.unsat;
+      var sPct = tot > 0 ? Math.round((r.sat / tot) * 100) : 100;
+      var uPct = 100 - sPct;
+      ho += '<div style="display:flex;align-items:center;margin-bottom:22px;gap:12px;">' +
+        '<div style="width:90px;text-align:right;font-size:15px;font-weight:700;color:#333;">' + r.label + '</div>' +
+        '<div style="flex:1;height:42px;display:flex;border-radius:3px;overflow:hidden;border:1px solid #fff;">' +
+          (sPct > 0 ? '<div style="width:' + sPct + '%;background:#203864;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;">' + sPct + '%</div>' : '') +
+          (uPct > 0 ? '<div style="width:' + uPct + '%;background:#ffc000;color:#222;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;">' + uPct + '%</div>' : '') +
+        '</div>' +
+      '</div>';
     });
-    co.render();
+    ho += '<div style="display:flex;justify-content:space-between;margin-left:102px;font-size:13px;color:#666;border-top:1px solid #ccc;padding-top:4px;"><span>0%</span><span>50%</span><span>100%</span></div></div>';
+    document.querySelector("#chart-overall").innerHTML = ho;
   }
-  // Per-space Item Wise Summary Charts
+
+  // Print-safe HTML/CSS Per-Space Item Wise Summary Charts
   var si=0;
   while(document.querySelector("#chart-space-"+si)){
     (function(idx){
@@ -1210,20 +1221,34 @@ $(document).ready(function(){
       var nD=$("#spaceMinorData"+idx).text();
       var cD=$("#spaceCosmeticData"+idx).text();
       if(!cats) return;
-      var parse=function(s){return s?s.split(",").map(function(v){if(v===''||v==='null')return null;var n=Number(v);return n===0?0.5:n;}):[]};
-      var sc=new ApexCharts(document.querySelector("#chart-space-"+idx),{
-        chart:{height:600,type:'bar',animations:{enabled:false},toolbar:{show:false}},
-        plotOptions:{bar:{horizontal:false,columnWidth:'75%',endingShape:'rounded',dataLabels:{position:'center'}}},
-        dataLabels:{enabled:true,formatter:function(v){if(v===null||v===undefined)return'';return(v<1?0:Math.round(v))+"%"},style:{fontSize:'11px',fontWeight:'bold',colors:['#fff']},offsetY:0},
-        colors:['#1f4e79','#2e75b6','#9dc3e6'],
-        stroke:{show:true,width:2,colors:['transparent']},
-        series:[{name:'Major',data:parse(mD)},{name:'Minor',data:parse(nD)},{name:'Cosmetic',data:parse(cD)}],
-        xaxis:{categories:cats.split(","),labels:{style:{fontSize:'12px'}}},
-        yaxis:{min:0,max:100,tickAmount:10,title:{text:'(satisfactory percentage) %',style:{fontSize:'14px'}},labels:{style:{fontSize:'14px'},formatter:function(v){return v+"%"}}},
-        fill:{opacity:1},
-        legend:{position:'bottom',horizontalAlign:'center'}
-      });
-      sc.render();
+      var catArr = cats.split(",");
+      var parse=function(s){return s?s.split(",").map(function(v){if(v===''||v==='null')return null;return Math.round(Number(v));}):[]};
+      var mArr = parse(mD), nArr = parse(nD), cArr = parse(cD);
+      var hs = '<div style="padding:12px 0;">';
+      hs += '<div style="display:flex;align-items:flex-end;gap:10px;height:260px;border-left:1px solid #999;border-bottom:1px solid #999;padding:10px 8px 0 8px;">';
+      for(var j=0;j<catArr.length;j++){
+        var mv = mArr[j], nv = nArr[j], cv = cArr[j];
+        var bar = function(val, bg){
+          if(val===null||val===undefined) return '';
+          var h = Math.max(4, Math.round((val/100)*210));
+          return '<div style="flex:1;max-width:22px;height:'+h+'px;background:'+bg+';display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:9px;font-weight:700;padding-top:2px;">'+val+'%</div>';
+        };
+        hs += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;">' +
+          '<div style="display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center;">' +
+            bar(mv, '#1f4e79') + bar(nv, '#2e75b6') + bar(cv, '#9dc3e6') +
+          '</div>' +
+        '</div>';
+      }
+      hs += '</div><div style="display:flex;gap:10px;padding:6px 8px 0 8px;">';
+      for(var k=0;k<catArr.length;k++){
+        hs += '<div style="flex:1;text-align:center;font-size:11px;font-weight:600;color:#333;word-break:break-word;">'+catArr[k]+'</div>';
+      }
+      hs += '</div><div style="text-align:center;margin-top:10px;font-size:12px;">' +
+        '<span style="display:inline-block;width:10px;height:10px;background:#1f4e79;margin-right:4px;"></span>Major ' +
+        '<span style="display:inline-block;width:10px;height:10px;background:#2e75b6;margin:0 4px 0 12px;"></span>Minor ' +
+        '<span style="display:inline-block;width:10px;height:10px;background:#9dc3e6;margin:0 4px 0 12px;"></span>Cosmetic' +
+      '</div></div>';
+      document.querySelector("#chart-space-"+idx).innerHTML = hs;
     })(si);
     si++;
   }
