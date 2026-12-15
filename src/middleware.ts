@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const publicPaths = ['/login', '/register', '/api/customer/login', '/api/health', '/health.html'];
+const publicPaths = ['/login', '/register', '/api/customer/login', '/api/health', '/health.html', '/report-assets'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -42,5 +42,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|api/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|report-assets/|api/).*)'],
 };
