@@ -54,14 +54,15 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Sort by _id desc (always indexed, O(log n)) — the old collection uses createdDate/updatedDate
-    // not createdAt/updatedAt, so sorting by updatedAt caused a full collection scan + timeout.
+    // Ensure index on updatedAt so sorting recently assigned/updated bookings first is fast
+    Property.collection.createIndex({ updatedAt: -1, _id: -1 }, { background: true }).catch(() => {});
     const hasFilters = !!(search || bookingStatus || propertyType || startDate || endDate);
+
     const [properties, total] = await Promise.all([
       Property.find(query)
         .select('-inspectionData')
         .lean()
-        .sort({ _id: -1 })
+        .sort({ updatedAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .maxTimeMS(15000),
