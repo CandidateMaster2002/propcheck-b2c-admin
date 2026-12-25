@@ -231,7 +231,9 @@ export async function POST(req: NextRequest) {
         vQuery.push({ userName: { $regex: new RegExp(esc, 'i') } });
       }
 
-      let matchedValidator = vQuery.length ? await Inspector.findOne({ $or: vQuery }) : null;
+      let matchedValidator = vQuery.length
+        ? (await Inspector.findOne({ $or: vQuery, role: 'Validator' })) || (await Inspector.findOne({ $or: vQuery }))
+        : null;
       if (!matchedValidator) {
         const hashedPassword = await bcrypt.hash('123456', 10);
         const fallbackPhone = `9${String(Date.now()).slice(-9)}`;
