@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
-import { getInspectorFromRequest } from '@/lib/inspectorAuth';
+import { getInspectorFromRequest, getAllInspectorObjectIds } from '@/lib/inspectorAuth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,22 +13,22 @@ export async function GET(req: NextRequest) {
 
     await dbConnect();
     const role = req.nextUrl.searchParams.get('role') || 'Inspector';
-    const inspectorOid = new mongoose.Types.ObjectId(String(inspector.id));
+    const inspectorOids = await getAllInspectorObjectIds(inspector);
     const roleField = role === 'Validator' ? 'validatorId' : 'inspectorId';
 
     const [bookedList, reportList, recheckList] = await Promise.all([
       Property.countDocuments({
-        [roleField]: inspectorOid,
+        [roleField]: { $in: inspectorOids },
         status: { $ne: 'Delete' },
         bookingStatus: { $in: ['Booked', 'Assigned', 'Confirmed', 'Rescheduled', 'InProgress'] },
       }),
       Property.countDocuments({
-        [roleField]: inspectorOid,
+        [roleField]: { $in: inspectorOids },
         status: { $ne: 'Delete' },
         bookingStatus: 'Completed',
       }),
       Property.countDocuments({
-        [roleField]: inspectorOid,
+        [roleField]: { $in: inspectorOids },
         status: { $ne: 'Delete' },
         bookingStatus: 'Recheck',
       }),

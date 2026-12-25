@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import Property from '@/lib/models/Property';
 import UserManagement from '@/lib/models/UserManagement';
-import { getInspectorFromRequest } from '@/lib/inspectorAuth';
+import { getInspectorFromRequest, getAllInspectorObjectIds } from '@/lib/inspectorAuth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
     await dbConnect();
     const role = req.nextUrl.searchParams.get('role') || 'Inspector';
-    const inspectorOid = new mongoose.Types.ObjectId(String(inspector.id));
+    const inspectorOids = await getAllInspectorObjectIds(inspector);
 
     const query: any = {
       status: { $ne: 'Delete' },
@@ -22,9 +22,9 @@ export async function GET(req: NextRequest) {
     };
 
     if (role === 'Validator') {
-      query.validatorId = inspectorOid;
+      query.validatorId = { $in: inspectorOids };
     } else {
-      query.inspectorId = inspectorOid;
+      query.inspectorId = { $in: inspectorOids };
     }
 
     const properties: any[] = await Property.find(query)
